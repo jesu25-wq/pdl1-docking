@@ -1,0 +1,64 @@
+=== STAGE 6A QUANTITATIVE SUMMARY ===
+Total molecules analyzed: 176
+  known_inhibitor:  n=7, median=-10.32, IQR=(-10.67, -10.13)
+  candidate_analog: n=149, median=-10.41, IQR=(-10.98, -9.97)
+  negative_control: n=20, median=-7.43, IQR=(-7.99, -6.75)
+
+=== CONTROL BENCHMARK (known_inhibitor vs negative_control, n=27) ===
+Mann-Whitney U statistic: 0.0
+Two-sided p-value:        2.252176e-06
+ROC-AUC:                  1.0000
+EF@10% (top 3/27):       3.86x (3/7 known inhibitors recovered)
+EF@25% (top 7/27):       3.86x (7/7 known inhibitors recovered)
+
+=== SIZE-BIAS CHECK (candidate_analog only, n=149) ===
+Spearman MW vs Affinity:          rho=0.325, p=5.1898e-05
+Spearman HeavyAtoms vs Affinity:  rho=0.301, p=1.9405e-04
+
+=== TOP 15 BY VINA AFFINITY (with RDKit descriptors & LE) ===
+ Rk Name           Cat           Aff     MW  HA    LE  LogP   TPSA HBD HBA RotB Ro5
+  1 CID_138632473  analog     -12.45  469.6  35 0.356  5.77   63.2   2   4    8   1
+  2 CID_178310839  analog     -12.35  483.6  36 0.343  5.30   92.7   3   6   10   1
+  3 BMS-8          known      -12.10  494.4  32 0.378  6.44   49.8   1   3    7   1
+  4 CID_178308442  analog     -11.99  550.7  41 0.292  6.51   98.5   3   6   10   2
+  5 CID_178310374  analog     -11.96  522.6  39 0.307  5.69   89.7   2   6    9   2
+  6 CID_166629576  analog     -11.85  401.5  30 0.395  4.10   63.2   2   4    7   0
+  7 CID_178306988  analog     -11.75  522.6  39 0.301  5.83   89.7   2   6    9   2
+  8 CID_118435174  analog     -11.74  495.6  37 0.317  5.44   72.5   2   5   12   1
+  9 CID_117941888  analog     -11.67  401.5  30 0.389  4.00   63.2   2   4    8   0
+ 10 CID_172420035  analog     -11.56  581.1  42 0.275  7.78   82.8   1   5   10   2
+ 11 CID_156010794  analog     -11.54  567.1  41 0.281  7.25   82.8   1   5   10   2
+ 12 CID_156011762  analog     -11.54  567.1  41 0.281  7.25   82.8   1   5   10   2
+ 13 CID_117941911  analog     -11.47  372.5  28 0.410  5.67   34.1   1   3    7   1
+ 14 CID_172468244  analog     -11.45  423.9  30 0.382  4.52   63.2   2   4    9   0
+ 15 CID_156012451  analog     -11.44  539.1  39 0.293  6.91   65.7   1   5    9   2
+
+=== ALL 7 KNOWN INHIBITORS (with RDKit descriptors & LE) ===
+ Rk Name           Cat           Aff     MW  HA    LE  LogP   TPSA HBD HBA RotB Ro5
+  3 BMS-8          known      -12.10  494.4  32 0.378  6.44   49.8   1   3    7   1
+ 56 BMS-202        known      -10.74  419.5  31 0.346  3.87   72.5   2   5   10   0
+ 66 BMS-37         known      -10.60  448.6  33 0.321  4.48   68.8   2   5   11   0
+ 86 BMS-1001       known      -10.32  594.7  44 0.235  5.31  130.3   3   8   12   2
+ 92 INCB086550     known      -10.27  693.8  52 0.197  6.81  151.6   3  10    9   2
+110 BMS-1166       known      -10.00  641.1  46 0.217  6.14  121.5   2   8   10   2
+125 BMS-200        known       -9.81  499.5  36 0.273  4.22   97.2   3   6   10   0
+
+=== TOP 5 CANDIDATE ANALOGS BY LIGAND EFFICIENCY (LE, Ro5 <= 1) ===
+ Rk Name           Cat           Aff     MW  HA    LE  LogP   TPSA HBD HBA RotB Ro5
+ 47 CID_117942149  analog     -10.87  318.4  24 0.453  4.36   34.1   1   3    6   0
+ 54 CID_137518132  analog     -10.78  334.4  25 0.431  4.10   57.4   1   4    6   0
+ 57 CID_137631851  analog     -10.74  335.4  25 0.430  4.14   51.6   1   4    6   0
+ 50 CID_117942094  analog     -10.83  346.5  26 0.417  5.13   34.1   1   3    7   1
+ 61 CID_166634712  analog     -10.65  347.5  26 0.410  3.78   60.2   2   4    7   0
+
+=== BEMIS-MURCKO SCAFFOLD SUMMARY (total unique: 69) ===
+  # 1 | n= 27 | best=-11.45 | med=-10.74 | top=CID_172468244  | cats=candidate_analog,known_inhibitor | c1ccc(-c2cccc(COc3ccccn3)c2)cc1
+  # 2 | n= 23 | best=-10.32 | med= -9.72 | top=BMS-1001       | cats=candidate_analog,known_inhibitor | c1ccc(COc2cccc(OCc3cccc(-c4ccc5c(c4)OCCO5)c3)c2)cc1
+  # 3 | n= 16 | best=-10.93 | med=-10.19 | top=CID_156012213  | cats=candidate_analog,known_inhibitor | c1ccc(COc2cc(OCc3cccc(-c4ccc5c(c4)OCCO5)c3)ccc2CN2CCCC2)cc1
+  # 4 | n= 10 | best=-11.42 | med=-11.15 | top=CID_178309430  | cats=candidate_analog | c1ccc(-c2cccc(-c3ccccn3)c2)cc1
+  # 5 | n=  6 | best=-11.54 | med=-11.44 | top=CID_156010794  | cats=candidate_analog | c1ccc(COc2cc(OCc3cccc(-c4ccccc4)c3)ccc2CN2CCCC2)cc1
+  # 6 | n=  6 | best=-11.21 | med=-10.38 | top=CID_118435021  | cats=candidate_analog | c1ccc(COc2cc(OCc3cccc(-c4ccc5c(c4)OCCO5)c3)ccc2CN2CCCCC2)cc1
+  # 7 | n=  5 | best=-11.26 | med=-11.06 | top=CID_154573771  | cats=candidate_analog | c1ccc(COc2cccc(OCc3cccc(-c4ccccc4)c3)c2)cc1
+  # 8 | n=  4 | best=-10.89 | med=-10.52 | top=CID_156010984  | cats=candidate_analog | c1ccc(COc2cc(OCc3cccc(-c4ccc5c(c4)OCCO5)c3)ccc2CN2CCNCC2)cc1
+  # 9 | n=  4 | best=-10.18 | med=-10.00 | top=CID_45487733   | cats=candidate_analog | c1ccc(Oc2ccc(-c3ccccc3)cn2)cc1
+  #10 | n=  4 | best= -9.98 | med= -9.56 | top=CID_172448423  | cats=candidate_analog | c1ccc(-c2cccc3c2CCC3Oc2ccccn2)cc1

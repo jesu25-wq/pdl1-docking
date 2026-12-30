@@ -1,0 +1,11 @@
+receptor = receptor/5J89_CD.pdbqt
+center_x = 14.974
+center_y = 30.713
+center_z = 187.813
+size_x = 26
+size_y = 20
+size_z = 24
+exhaustiveness = 16
+num_modes = 9
+energy_range = 3
+seed = 42

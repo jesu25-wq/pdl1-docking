@@ -1,0 +1,10 @@
+compound,affinity_kcal_mol,total_contact_res_4A,chain_C_res,chain_D_res,putative_hbond_count,putative_hbonds,hydrophobic_res_count,aromatic_stack_count,aromatic_stack_res,complex_pdb
+Crystal_BMS-202,X-ray,17,9,8,2,C:Asp122(3.16Å); C:Lys124(3.06Å),15,2,C:Tyr56; D:Tyr56,analysis/complexes/complex_Crystal_BMS-202.pdb
+BMS-202,-10.74,19,10,9,4,C:Ala121(3.27Å); C:Asp122(3.20Å); D:Tyr56(3.01Å); D:Gln66(3.40Å),16,1,C:Tyr56,analysis/complexes/complex_BMS-202.pdb
+BMS-8,-12.10,18,9,9,4,C:Asp122(2.87Å); C:Tyr123(2.75Å); C:Lys124(2.84Å); D:Tyr56(3.20Å),17,2,C:Tyr56; D:Tyr56,analysis/complexes/complex_BMS-8.pdb
+CID_138632473,-12.45,22,9,13,4,C:Asp122(3.45Å); C:Arg125(3.07Å); D:Tyr56(3.21Å); D:Gln66(3.08Å),17,2,C:Tyr56; D:Tyr56,analysis/complexes/complex_CID_138632473.pdb
+CID_178310839,-12.35,20,8,12,9,C:Ala121(3.27Å); C:Asp122(3.08Å); C:Tyr123(3.20Å); D:Tyr56(3.00Å); D:Glu58(2.65Å); D:Asp61(3.38Å); D:Lys62(3.37Å); D:Asn63(3.01Å); D:Gln66(3.31Å),16,1,C:Tyr56,analysis/complexes/complex_CID_178310839.pdb
+CID_166629576,-11.85,19,8,11,5,C:Ala121(3.23Å); C:Asp122(3.18Å); C:Tyr123(2.88Å); C:Arg125(3.18Å); D:Tyr56(3.08Å),15,2,C:Tyr56; D:Tyr56,analysis/complexes/complex_CID_166629576.pdb
+CID_117941888,-11.67,17,9,8,3,C:Asp122(3.08Å); C:Tyr123(2.89Å); D:Tyr56(3.05Å),15,2,C:Tyr56; D:Tyr56,analysis/complexes/complex_CID_117941888.pdb
+CID_178309430,-11.42,20,8,12,8,C:Ala121(3.42Å); C:Asp122(3.03Å); C:Tyr123(2.88Å); C:Arg125(3.12Å); D:Tyr56(2.78Å); D:Glu58(2.76Å); D:Asp61(3.49Å); D:Asn63(3.36Å),14,2,C:Tyr56; D:Tyr56,analysis/complexes/complex_CID_178309430.pdb
+CID_117942149,-10.87,17,8,9,4,C:Ala121(3.24Å); D:Tyr56(3.27Å); D:Asn63(3.37Å); D:Gln66(3.09Å),15,2,C:Tyr56; D:Tyr56,analysis/complexes/complex_CID_117942149.pdb
