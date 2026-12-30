@@ -11,3 +11,11 @@ docking/bms202_mode_*.pdb
 docking/bms202_redock_in.pdbqt
 docking/bms202_redock_out.pdbqt
 analysis/complexes/*_mode1.pdb
+
+# LaTeX build artifacts
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
+report/*.fls
+report/*.fdb_latexmk

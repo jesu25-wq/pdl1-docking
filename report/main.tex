@@ -1,0 +1,293 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.95in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{parskip}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\tabcolsep}{5pt}
+
+\title{\textbf{Structure-Based Virtual Screening and Cheminformatics Analysis of Small-Molecule PD-L1 Dimerizers (PDB: 5J89)}}
+\author{Jesu M. Kashyap\\
+\small Department of Biological Sciences (BS-MS Dual Degree), IISER Bhopal\\
+\small Repository: \url{https://github.com/jesu25-wq/pdl1-docking}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Therapeutic blockade of the programmed death-1 / programmed death-ligand 1 (PD-1/PD-L1) immune checkpoint has transformed oncology, yet clinically approved monoclonal antibodies remain limited by intravenous administration, high cost, and poor solid-tumor penetration. Small-molecule PD-L1 inhibitors such as BMS-202 overcome these barriers by inducing and stabilizing a symmetric PD-L1 homodimer that occludes the PD-1 recognition surface. Here, we present a reproducible structure-based virtual screening, statistical benchmarking, and cheminformatics workflow targeting the human PD-L1 dimer tunnel (\texttt{PDB: 5J89}, Chains C and D) using AutoDock Vina (\texttt{v1.2.7}), Open Babel (\texttt{v3.1.0}), and RDKit (\texttt{2026.09.3}). Protocol validation by redocking co-crystallized BMS-202 confirmed accurate conformational sampling within the $\le 2.0\ \text{\AA}$ threshold (Mode 3: $1.98\ \text{\AA}$; Modes 8--9: $1.46\ \text{\AA}$ and $1.44\ \text{\AA}$), while exposing a rigid-receptor scoring artifact in Mode 1 ($3.57\ \text{\AA}$) driven by displacement of the flexible, solvent-exposed tail. Across a 176-compound PubChem library (7 known inhibitors, 149 2D-similarity analogs, and 20 unrelated negative-control drugs), all 7 known inhibitors (median $-10.32\ \text{kcal/mol}$) outscored all 20 negative controls (median $-7.43\ \text{kcal/mol}$; Mann--Whitney $U = 0.0$, $p = 2.25 \times 10^{-6}$; $\text{ROC-AUC} = 1.000$). Within the 149 analogs, molecular weight correlated positively with predicted binding energy (Spearman $\rho = +0.325$, $p = 5.19 \times 10^{-5}$), revealing steric crowding of bulkier scaffolds inside the static BMS-202-bound cavity. Bemis--Murcko clustering (69 unique scaffolds) and heavy-atom interaction profiling prioritized three distinct lead classes: top-scoring alkene-bridged analog \texttt{CID\_138632473} ($-12.45\ \text{kcal/mol}$, $\text{LE} = 0.356$), a zero-Lipinski-violation matched molecular pair (\texttt{CID\_166629576}, $-11.85\ \text{kcal/mol}$, $\text{LE} = 0.395$ vs.\ \texttt{CID\_117941888}, $-11.67\ \text{kcal/mol}$, $\text{LE} = 0.389$), and fragment-like lead \texttt{CID\_117942149} ($\text{LE} = 0.453$, Jaccard pocket overlap $0.79$), all preserving the canonical dual \texttt{C:Tyr56}/\texttt{D:Tyr56} aromatic clamp.
+\end{abstract}
+
+\section{Introduction}
+Immune checkpoint pathways maintain self-tolerance under physiological conditions but are co-opted by tumor cells to suppress cytotoxic T-cell activity. Engagement of the T-cell inhibitory receptor PD-1 by its tumor-expressed ligand PD-L1 dampens T-cell receptor signaling and drives functional exhaustion. Although anti-PD-1 and anti-PD-L1 monoclonal antibodies (e.g., pembrolizumab, nivolumab, atezolizumab) achieve durable clinical responses in subsets of patients, biologics suffer from poor oral bioavailability, prolonged half-lives that complicate management of immune-related adverse events, and restricted diffusion into dense tumor microenvironments.
+
+Developing small-molecule inhibitors of the PD-1/PD-L1 protein--protein interaction (PPI) was initially considered intractable because the interaction surface is large ($\approx 1{,}970\ \text{\AA}^2$) and relatively flat. Breakthrough crystallographic studies by Zak et al.~\cite{zak2016} revealed an unexpected allosteric mechanism for Bristol-Myers Squibb biphenyl compounds such as BMS-202 (\texttt{PDB: 5J89}): rather than simply capping monomeric PD-L1, a single small molecule wedges into a deep, hydrophobic cylindrical tunnel formed at the interface of two PD-L1 IgV domains, stabilizing a dimeric assembly whose buried surfaces directly overlap the PD-1 binding site.
+
+The objective of this study was to construct an end-to-end, fully reproducible computational pipeline to: (1) validate a rigid-receptor AutoDock Vina protocol on the \texttt{5J89} dimer interface and rigorously evaluate sampling versus scoring behavior; (2) benchmark discrimination between known PD-L1 dimerizers and unrelated approved drugs; (3) screen 149 PubChem structural analogs while explicitly auditing size bias, drug-likeness, and ligand efficiency; and (4) map scaffold--activity relationships and residue-level hotspot contacts across both chains of the PD-L1 dimer.
+
+\section{Materials and Methods}
+
+\subsection{Receptor Preparation and Search Space Definition}
+Atomic coordinates for the human PD-L1 homodimer co-crystallized with BMS-202 were retrieved from the Protein Data Bank (\texttt{PDB: 5J89}, $2.20\ \text{\AA}$ resolution)~\cite{zak2016}. Chains C and D, which define a complete ligand-bound dimer interface, were retained, while crystallographic water molecules, buffer ions, and non-target chains were removed to generate \texttt{5J89\_CD\_clean.pdb}. The native BMS-202 coordinates were extracted separately as \texttt{bms202\_crystal.pdb} for redocking validation and contact benchmarking. Receptor polar hydrogens and Gasteiger partial charges were assigned in Open Babel (\texttt{v3.1.0})~\cite{oboyle2011} to yield \texttt{5J89\_CD.pdbqt}.
+
+A $26 \times 20 \times 24\ \text{\AA}$ docking search box centered on the native BMS-202 centroid at $(X = 14.974,\ Y = 30.713,\ Z = 187.813)$ with a grid spacing of $0.375\ \text{\AA}$ was visually verified in UCSF ChimeraX~\cite{pettersen2021} to enclose the entire inter-chain hydrophobic tunnel and surrounding polar rim residues across Chains C and D.
+
+\subsection{Redocking Validation Protocol}
+To validate pose recovery prior to virtual screening, BMS-202 was re-converted to \texttt{PDBQT} format and docked back into rigid \texttt{5J89\_CD.pdbqt} using AutoDock Vina (\texttt{v1.2.7})~\cite{eberhardt2021} with \texttt{exhaustiveness = 16} and fixed random seed \texttt{42}. All 9 predicted binding modes were split and evaluated against \texttt{bms202\_crystal.pdb} via symmetry-corrected heavy-atom root-mean-square deviation (\texttt{obrms}, Open Babel), adopting the standard $\le 2.0\ \text{\AA}$ criterion for successful pose reproduction.
+
+\subsection{Three-Tier Ligand Library Construction and Preparation}
+A 176-compound screening library was programmatically assembled via the PubChem PUG-REST API (\texttt{scripts/build\_library.py}) across three categories:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Known PD-L1 Inhibitors ($n = 7$):} Published small-molecule dimerizers BMS-202, BMS-8, BMS-37, BMS-200, BMS-1001, BMS-1166, and clinical candidate INCB086550.
+    \item \textbf{Candidate Structural Analogs ($n = 149$):} Single-component compounds ($200 \le \text{MW} \le 650\ \text{Da}$) retrieved via PubChem 2D Tanimoto similarity ($\ge 85\%$) seeded from BMS-202 and BMS-1166.
+    \item \textbf{Negative Controls ($n = 20$):} Approved, non-PD-L1 drugs (aspirin, ibuprofen, naproxen, acetaminophen, caffeine, metformin, atorvastatin, losartan, omeprazole, amlodipine, metoprolol, simvastatin, fluoxetine, sertraline, cetirizine, loratadine, sildenafil, diazepam, warfarin, and furosemide) to establish baseline non-specific scoring behavior.
+\end{enumerate}
+
+Every SMILES string was converted into a 3D conformer, protonated at physiological pH~7.4, energy-minimized for 500 steps under the MMFF94 force field, and assigned Gasteiger partial charges and torsion trees in Open Babel (\texttt{scripts/prep\_ligands.sh}). All 176/176 compounds converted without error.
+
+\subsection{Batch Virtual Screening, Cheminformatics, and Interaction Profiling}
+Batch docking of all 176 ligands was executed on macOS (Apple M2) using the validated Vina configuration (\texttt{exhaustiveness = 16}, \texttt{seed = 42}, total wall time $8{,}439\ \text{s}$; 176/176 completed). Mode 1 binding affinities were parsed and merged with library metadata (\texttt{scripts/parse\_vina\_results.py}).
+
+Quantitative analysis (\texttt{scripts/analyze\_stage6a.py}) was conducted in Python~3.14 using RDKit (\texttt{2026.09.3})~\cite{rdkit}, SciPy, pandas, and Matplotlib. Control discrimination ($n = 27$: 7 known inhibitors vs.\ 20 negative controls) was assessed via two-sided Mann--Whitney $U$ test, ROC-AUC, and Enrichment Factors at 10\% and 25\% ($\text{EF@10\%}$, $\text{EF@25\%}$). Physicochemical descriptors---molecular weight (MW), heavy-atom count ($N_{\text{heavy}}$), Crippen $\text{LogP}$, hydrogen-bond donors/acceptors (HBD/HBA), topological polar surface area (TPSA), rotatable bonds, Lipinski Rule of 5 (Ro5) violations~\cite{lipinski2001}, and Ligand Efficiency ($\text{LE} = -\Delta G / N_{\text{heavy}}$)---were computed for all 176 compounds. Size bias within the 149 analogs was quantified via Spearman rank correlation ($\rho$). Chemical core diversity was evaluated via chirality-agnostic Bemis--Murcko scaffolds~\cite{bemis1996}.
+
+For 9 prioritized complexes (X-ray BMS-202, redocked BMS-202, BMS-8, and 6 top/efficient analogs), Mode 1 poses were merged with \texttt{5J89\_CD\_clean.pdb} (\texttt{scripts/profile\_interactions.py}) to quantify inter-chain residue contacts ($\le 4.0\ \text{\AA}$ heavy-atom distance), distance-based putative polar/H-bond contacts (N/O $\le 3.5\ \text{\AA}$), aromatic ring-centroid proximity ($\le 5.5\ \text{\AA}$), and Jaccard pocket-residue overlap relative to crystallographic BMS-202.
+
+\section{Results}
+
+\subsection{Protocol Validation: Conformational Sampling vs.\ Scoring}
+Figure~\ref{fig:dimer} illustrates the \texttt{5J89} homodimer interface with native BMS-202 seated inside the inter-chain cavity. Redocking results across all 9 Vina modes are summarized in Table~\ref{tab:redock}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth]{../figures/fig1_dimer_glow.png}
+    \caption{Surface and cartoon representation of the human PD-L1 homodimer (\texttt{PDB: 5J89}, Chains C and D; magenta) enclosing co-crystallized BMS-202 (orange sticks) within the symmetric inter-chain binding tunnel. Rendered in UCSF ChimeraX.}
+    \label{fig:dimer}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{AutoDock Vina redocking validation of co-crystallized BMS-202 into rigid \texttt{5J89} (Chains C/D). Heavy-atom RMSD was computed against \texttt{bms202\_crystal.pdb} using \texttt{obrms}.}
+    \label{tab:redock}
+    \begin{tabular}{cccc}
+        \toprule
+        \textbf{Vina Mode} & \textbf{Affinity (kcal/mol)} & \textbf{RMSD vs.\ Crystal (\AA)} & \textbf{Benchmark ($\le 2.0\ \text{\AA}$)} \\
+        \midrule
+        1 & $-11.08$ & $3.57$ & Exceeds threshold \\
+        2 & $-10.68$ & $3.68$ & Exceeds threshold \\
+        \textbf{3} & \textbf{$-10.04$} & \textbf{$1.98$} & \textbf{Pass} \\
+        4 & $-9.92$ & $2.43$ & Exceeds threshold \\
+        5 & $-9.90$ & $3.11$ & Exceeds threshold \\
+        6 & $-9.74$ & $2.54$ & Exceeds threshold \\
+        7 & $-9.69$ & $3.64$ & Exceeds threshold \\
+        \textbf{8} & \textbf{$-9.11$} & \textbf{$1.46$} & \textbf{Pass} \\
+        \textbf{9} & \textbf{$-8.43$} & \textbf{$1.44$} & \textbf{Pass} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Vina successfully sampled native-like conformations well inside the $2.0\ \text{\AA}$ benchmark: Mode 3 achieved $1.98\ \text{\AA}$ ($-10.04\ \text{kcal/mol}$, within $1.04\ \text{kcal/mol}$ of Mode 1), while Modes 8 and 9 reached $1.46\ \text{\AA}$ and $1.44\ \text{\AA}$, respectively. However, Mode 1 ($-11.08\ \text{kcal/mol}$) deviated by $3.57\ \text{\AA}$. Residue-level contact profiling (Section~\ref{sec:interactions}) explains this discrepancy: redocked Mode 1 still occupies 16 of 17 crystallographic pocket residues ($\text{Jaccard} = 0.80$), but because crystallographic waters were removed prior to docking, the flexible solvent-exposed polar tail swings from \texttt{C:Lys124} toward \texttt{D:Gln66} while losing the \texttt{D:Tyr56} aromatic contact. Thus, the docking grid and search parameters accurately sample native poses, whereas ranking within $\approx 1\ \text{kcal/mol}$ is subject to desolvated scoring uncertainty.
+
+\subsection{Virtual Screening Performance and Control Enrichment}
+All 176 compounds docked successfully into the \texttt{5J89} tunnel (Table~\ref{tab:categories}). Known PD-L1 inhibitors achieved a median affinity of $-10.32\ \text{kcal/mol}$ (range $-12.10$ to $-9.81\ \text{kcal/mol}$), cleanly outscoring the 20 negative-control drugs (median $-7.43\ \text{kcal/mol}$, range $-8.91$ to $-5.07\ \text{kcal/mol}$). Even the weakest-scoring known inhibitor (BMS-200, $-9.81\ \text{kcal/mol}$) outperformed the strongest negative control ($-8.91\ \text{kcal/mol}$) by $0.90\ \text{kcal/mol}$, yielding complete separation on the 27-compound control benchmark (Mann--Whitney $U = 0.0$, two-sided $p = 2.25 \times 10^{-6}$; $\text{ROC-AUC} = 1.000$; $\text{EF@10\%} = 3.86\times$ [3/3 hits]; $\text{EF@25\%} = 3.86\times$ [7/7 hits]; Figure~\ref{fig:enrichment}). Candidate structural analogs spanned $-12.45$ to $-7.37\ \text{kcal/mol}$ with a median of $-10.41\ \text{kcal/mol}$, closely tracking the known-inhibitor energy window.
+
+\begin{table}[H]
+    \centering
+    \caption{AutoDock Vina affinity distribution (kcal/mol; more negative indicates stronger predicted binding) across compound categories ($N = 176$).}
+    \label{tab:categories}
+    \begin{tabular}{lcccccc}
+        \toprule
+        \textbf{Category} & \textbf{$n$} & \textbf{Best} & \textbf{Median} & \textbf{IQR (25th, 75th)} & \textbf{Mean} & \textbf{Worst} \\
+        \midrule
+        Known PD-L1 Inhibitors & 7 & $-12.10$ & $-10.32$ & $(-10.67,\ -10.13)$ & $-10.55$ & $-9.81$ \\
+        Candidate Analogs & 149 & $-12.45$ & $-10.41$ & $(-10.98,\ -9.97)$ & $-10.42$ & $-7.37$ \\
+        Negative Controls & 20 & $-8.91$ & $-7.43$ & $(-7.99,\ -6.75)$ & $-7.31$ & $-5.07$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.52\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../figures/fig2_affinity_by_category.png}
+        \caption{Score distributions by compound category.}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../figures/fig3_roc_enrichment.png}
+        \caption{Control benchmark ROC enrichment curve.}
+    \end{subfigure}
+    \caption{Benchmark separation between known PD-L1 inhibitors ($n = 7$) and negative-control drugs ($n = 20$), alongside the 149 screened candidate analogs.}
+    \label{fig:enrichment}
+\end{figure}
+
+\subsection{Physicochemical Profiling and Reversed Size Bias}
+Empirical docking functions frequently suffer from additive size bias, where larger ligands automatically earn more negative scores. Testing this directly across our 149 candidate analogs revealed the opposite trend: molecular weight correlated \emph{positively} with Vina energy (Spearman $\rho = +0.325$, $p = 5.19 \times 10^{-5}$), as did heavy-atom count ($\rho = +0.301$, $p = 1.94 \times 10^{-4}$; Figure~\ref{fig:mw_2d}a). Because more negative scores reflect stronger binding, bulkier molecules scored modestly worse inside rigid \texttt{5J89}. Known inhibitors exhibited the same steric ceiling: compact BMS-8 ($494.4\ \text{Da}$, $-12.10\ \text{kcal/mol}$, $\text{LE} = 0.378$) and BMS-202 ($419.5\ \text{Da}$, $-10.74\ \text{kcal/mol}$, $\text{LE} = 0.346$) outscored extended clinical-like dimerizers BMS-1001 ($594.7\ \text{Da}$, $-10.32\ \text{kcal/mol}$), BMS-1166 ($641.1\ \text{Da}$, $-10.00\ \text{kcal/mol}$), and INCB086550 ($693.8\ \text{Da}$, $-10.27\ \text{kcal/mol}$).
+
+Table~\ref{tab:hits} summarizes RDKit descriptors for all 7 known inhibitors alongside our highest-affinity, zero-Ro5-violation, and highest-LE candidate analogs (2D structures in Figure~\ref{fig:mw_2d}b). Note that Ranks 11 and 12 (\texttt{CID\_156010794} and \texttt{CID\_156011762}) displayed identical scores ($-11.54\ \text{kcal/mol}$) and physicochemical descriptors ($\text{MW} = 567.1\ \text{Da}$, $\text{LogP} = 7.25$, $\text{TPSA} = 82.8\ \text{\AA}^2$), consistent with stereoisomeric or regioisomeric analogs.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Docking scores and RDKit physicochemical profiles for prioritized candidate analogs and all 7 reference PD-L1 inhibitors. HA: heavy atoms; LE: ligand efficiency ($-\Delta G/\text{HA}$); Ro5: Lipinski Rule of 5 violations.}
+    \label{tab:hits}
+    \begin{tabular}{rllrrrrrrrr}
+        \toprule
+        \textbf{Rk} & \textbf{Compound} & \textbf{Type} & \textbf{Aff.} & \textbf{MW} & \textbf{HA} & \textbf{LE} & \textbf{LogP} & \textbf{TPSA} & \textbf{RotB} & \textbf{Ro5} \\
+        \midrule
+        1 & \texttt{CID\_138632473} & Analog & $-12.45$ & 469.6 & 35 & 0.356 & 5.77 & 63.2 & 8 & 1 \\
+        2 & \texttt{CID\_178310839} & Analog & $-12.35$ & 483.6 & 36 & 0.343 & 5.30 & 92.7 & 10 & 1 \\
+        3 & \texttt{BMS-8} & Known & $-12.10$ & 494.4 & 32 & 0.378 & 6.44 & 49.8 & 7 & 1 \\
+        6 & \texttt{CID\_166629576} & Analog & $-11.85$ & 401.5 & 30 & 0.395 & 4.10 & 63.2 & 7 & 0 \\
+        9 & \texttt{CID\_117941888} & Analog & $-11.67$ & 401.5 & 30 & 0.389 & 4.00 & 63.2 & 8 & 0 \\
+        14 & \texttt{CID\_172468244} & Analog & $-11.45$ & 423.9 & 30 & 0.382 & 4.52 & 63.2 & 9 & 0 \\
+        47 & \texttt{CID\_117942149} & Analog & $-10.87$ & 318.4 & 24 & \textbf{0.453} & 4.36 & 34.1 & 6 & 0 \\
+        \midrule
+        56 & \texttt{BMS-202} & Known & $-10.74$ & 419.5 & 31 & 0.346 & 3.87 & 72.5 & 10 & 0 \\
+        66 & \texttt{BMS-37} & Known & $-10.60$ & 448.6 & 33 & 0.321 & 4.48 & 68.8 & 11 & 0 \\
+        86 & \texttt{BMS-1001} & Known & $-10.32$ & 594.7 & 44 & 0.235 & 5.31 & 130.3 & 12 & 2 \\
+        92 & \texttt{INCB086550} & Known & $-10.27$ & 693.8 & 52 & 0.197 & 6.81 & 151.6 & 9 & 2 \\
+        110 & \texttt{BMS-1166} & Known & $-10.00$ & 641.1 & 46 & 0.217 & 6.14 & 121.5 & 10 & 2 \\
+        125 & \texttt{BMS-200} & Known & $-9.81$ & 499.5 & 36 & 0.273 & 4.22 & 97.2 & 10 & 0 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../figures/fig4_mw_vs_affinity.png}
+        \caption{MW vs.\ predicted affinity (size-bias check).}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../figures/fig5_top_hits_2d.png}
+        \caption{2D structures of top analogs and reference inhibitors.}
+    \end{subfigure}
+    \caption{Physicochemical screening diagnostics: (a) positive MW--affinity correlation indicating steric crowding of larger compounds in rigid \texttt{5J89}; (b) top 6 candidate analogs compared with \texttt{BMS-8} and \texttt{BMS-202}.}
+    \label{fig:mw_2d}
+\end{figure}
+
+\subsection{Bemis--Murcko Scaffolds and Matched Molecular Pair Analysis}
+Decomposing all 176 compounds yielded 69 unique Bemis--Murcko scaffolds (Table~\ref{tab:scaffolds} and Figure~\ref{fig:scaffolds}). Compact biphenyl-methyl-pyridyloxy cores (Scaffold \#1, $n = 27$, median $-10.74\ \text{kcal/mol}$) and analog-only direct biphenyl-pyridine cores (Scaffold \#4, $n = 10$, median $-11.15\ \text{kcal/mol}$) outperformed bulkier benzodioxane-bis-ether cores (Scaffold \#2, $n = 23$, median $-9.72\ \text{kcal/mol}$) by $1.02$ to $1.43\ \text{kcal/mol}$, directly corroborating the steric-crowding trend.
+
+Importantly, screening uncovered a clean \textbf{Matched Molecular Pair (MMP)} among our zero-Ro5-violation leads: \texttt{CID\_166629576} (Rank 6, $-11.85\ \text{kcal/mol}$, $\text{LE} = 0.395$) and \texttt{CID\_117941888} (Rank 9, $-11.67\ \text{kcal/mol}$, $\text{LE} = 0.389$) share identical molecular weight ($401.5\ \text{Da}$), TPSA ($63.2\ \text{\AA}^2$), and pyrrolidin-2-one polar headgroups, differing solely in replacing the flexible $-\text{O}-\text{CH}_2-$ ether bridge with a direct aryl--pyridine bond. That single core rigidification reduces rotatable bonds from 8 to 7 and improves predicted affinity by $-0.18\ \text{kcal/mol}$. Similarly, Rank 1 hit \texttt{CID\_138632473} ($-12.45\ \text{kcal/mol}$) replaces the ether linker with a rigid alkene ($\text{C=C}$) bridge paired with a cyclohexylaminomethyl tail.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Top five populated Bemis--Murcko scaffolds across the 176-compound dataset (69 unique scaffolds total).}
+    \label{tab:scaffolds}
+    \begin{tabular}{clcccl}
+        \toprule
+        \textbf{ID} & \textbf{Core Structural Class} & \textbf{$n$} & \textbf{Best} & \textbf{Median} & \textbf{Top Compound} \\
+        \midrule
+        \#1 & Biphenyl-methyl-pyridyloxy (BMS-202 core) & 27 & $-11.45$ & $-10.74$ & \texttt{CID\_172468244} \\
+        \#2 & Benzodioxane-bis-ether (BMS-1001 core) & 23 & $-10.32$ & $-9.72$ & \texttt{BMS-1001} \\
+        \#3 & Pyrrolidinylmethyl-benzodioxane-bis-ether & 16 & $-10.93$ & $-10.19$ & \texttt{CID\_156012213} \\
+        \#4 & Direct biphenyl-pyridine (linkerless, analog-only) & 10 & $-11.42$ & $-11.15$ & \texttt{CID\_178309430} \\
+        \#5 & Pyrrolidinylmethyl-biphenyl-ether (analog-only) & 6 & $-11.54$ & $-11.44$ & \texttt{CID\_156010794} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth]{../figures/fig6_murcko_scaffolds.png}
+    \caption{Top six populated Bemis--Murcko core scaffolds identified by RDKit across the screened library.}
+    \label{fig:scaffolds}
+\end{figure}
+
+\subsection{Pocket Interaction Profiling and Hotspot Engagement}
+\label{sec:interactions}
+Heavy-atom contact mapping across both PD-L1 chains (Table~\ref{tab:interactions} and Figure~\ref{fig:heatmap}) reveals how prioritized hits stabilize the dimer interface. In the native crystal structure (\texttt{Crystal\_BMS-202}), BMS-202 contacts 17 residues ($\le 4.0\ \text{\AA}$; 9 on Chain C, 8 on Chain D), anchors its biphenyl core between both \texttt{C:Tyr56} and \texttt{D:Tyr56} aromatic rings, and forms putative polar contacts with \texttt{C:Asp122} ($3.16\ \text{\AA}$) and \texttt{C:Lys124} ($3.06\ \text{\AA}$).
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Heavy-atom pocket contact profile ($\le 4.0\ \text{\AA}$), distance-based putative polar contacts (N/O $\le 3.5\ \text{\AA}$), aromatic ring-centroid engagement ($\le 5.5\ \text{\AA}$), and Jaccard residue overlap relative to crystallographic BMS-202.}
+    \label{tab:interactions}
+    \begin{tabular}{lccccc}
+        \toprule
+        \textbf{Complex} & \textbf{Affinity} & \textbf{Contacts (C/D)} & \textbf{Put.\ H-Bonds} & \textbf{Aromatic Tyr56} & \textbf{Jaccard} \\
+        \midrule
+        \texttt{Crystal\_BMS-202} & X-ray & 17 (9 / 8) & 2 & \texttt{C:Tyr56, D:Tyr56} & 1.00 \\
+        \texttt{BMS-202} (Mode 1) & $-10.74$ & 19 (10 / 9) & 4 & \texttt{C:Tyr56} only & 0.80 \\
+        \texttt{BMS-8} & $-12.10$ & 18 (9 / 9) & 4 & \texttt{C:Tyr56, D:Tyr56} & 0.75 \\
+        \texttt{CID\_138632473} & $-12.45$ & 22 (9 / 13) & 4 & \texttt{C:Tyr56, D:Tyr56} & 0.62 \\
+        \texttt{CID\_178310839} & $-12.35$ & 20 (8 / 12) & 9$^{*}$ & \texttt{C:Tyr56} only & 0.61 \\
+        \texttt{CID\_166629576} & $-11.85$ & 19 (8 / 11) & 5 & \texttt{C:Tyr56, D:Tyr56} & 0.71 \\
+        \texttt{CID\_117941888} & $-11.67$ & 17 (9 / 8) & 3 & \texttt{C:Tyr56, D:Tyr56} & 0.70 \\
+        \texttt{CID\_178309430} & $-11.42$ & 20 (8 / 12) & 8$^{*}$ & \texttt{C:Tyr56, D:Tyr56} & 0.61 \\
+        \texttt{CID\_117942149} & $-10.87$ & 17 (8 / 9) & 4 & \texttt{C:Tyr56, D:Tyr56} & \textbf{0.79} \\
+        \bottomrule
+    \end{tabular}
+    \par\vspace{3pt}
+    {\footnotesize $^{*}$Distance-only heavy-atom N/O cutoff ($\le 3.5\ \text{\AA}$) without donor--H--acceptor angle filtering; directional geometry verification via PLIP~\cite{adasme2021} is recommended.}
+\end{table}
+
+Six of the seven docked ligands (\texttt{BMS-8}, \texttt{CID\_138632473}, \texttt{CID\_166629576}, \texttt{CID\_117941888}, \texttt{CID\_178309430}, and \texttt{CID\_117942149}) successfully preserve the dual \texttt{C:Tyr56}/\texttt{D:Tyr56} aromatic clamp. Rank~1 \texttt{CID\_138632473} achieves the broadest interface engagement (22 residues: C:9, D:13), adding putative polar contacts with \texttt{C:Arg125} ($3.07\ \text{\AA}$) and \texttt{D:Gln66} ($3.08\ \text{\AA}$) alongside \texttt{C:Asp122} ($3.45\ \text{\AA}$) and \texttt{D:Tyr56} ($3.21\ \text{\AA}$). Within the zero-Ro5 MMP, \texttt{CID\_166629576} retains dual \texttt{Tyr56} clamping ($\text{Jaccard} = 0.71$) while engaging \texttt{C:Ala121}, \texttt{C:Asp122}, \texttt{C:Tyr123}, \texttt{C:Arg125}, and \texttt{D:Tyr56}. Conversely, \texttt{CID\_178310839} (Rank~2) loses \texttt{D:Tyr56} aromatic clamping despite high polar contact density, making \texttt{CID\_138632473} and \texttt{CID\_166629576} stronger structural priorities. Finally, compact lead \texttt{CID\_117942149} ($\text{LE} = 0.453$) achieves the highest native pocket fidelity of any analog (15/17 shared residues, $\text{Jaccard} = 0.79$).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{../figures/fig7_hotspot_heatmap.png}
+    \caption{Residue-level minimum heavy-atom distance heatmap across Chains C and D of \texttt{5J89} for crystallographic BMS-202 and eight Mode~1 docked complexes. Asterisks (*) denote putative polar contacts ($\le 3.5\ \text{\AA}$); $\pi$ symbols indicate aromatic ring-centroid contacts ($\le 5.5\ \text{\AA}$).}
+    \label{fig:heatmap}
+\end{figure}
+
+\section{Discussion, Limitations, and Future Directions}
+This study demonstrates that an open-source, scriptable docking workflow can recover known PD-L1 dimerizer pharmacology while generating testable medicinal-chemistry hypotheses. Three key methodological limitations must be kept in mind when interpreting these rankings:
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt]
+    \item \textbf{Rigid-Receptor Approximation:} Treating \texttt{5J89} as static penalizes extended dimerizers (\texttt{BMS-1001}, \texttt{BMS-1166}, \texttt{INCB086550}) that induce side-chain breathing (notably around \texttt{Tyr56} and the exit rim) in alternative crystal structures. Ensemble docking across multiple PD-L1 dimer PDB structures and explicit-solvent molecular dynamics (MD) simulations with MM/GBSA free-energy rescoring are required to evaluate true binding stability.
+    \item \textbf{Desolvation and Control-Set Scope:} Stripping crystallographic waters removes water-mediated hydrogen-bond bridges near the solvent-exposed rim, contributing to the BMS-202 Mode~1 tail shift ($3.57\ \text{\AA}$). Furthermore, the 20 negative-control drugs are not property-matched to the biphenyl dimerizers (unlike a DUD-E decoy set); thus, $\text{ROC-AUC} = 1.000$ serves as a baseline enrichment sanity check rather than a rigorous false-positive stress test.
+    \item \textbf{Geometric and Experimental Validation:} Heavy-atom distance thresholds flag putative polar contacts (including acceptor--acceptor proximity, as likely occurs in \texttt{CID\_178310839}). All prioritized complex PDBs saved in \texttt{analysis/complexes/} should be audited with directional geometry software (e.g., PLIP~\cite{adasme2021}) prior to experimental validation via homogeneous time-resolved fluorescence (HTRF) PD-1/PD-L1 inhibition or surface plasmon resonance (SPR) dimerization assays.
+\end{enumerate}
+
+\section{Conclusion and Reproducibility}
+Through validated AutoDock Vina screening, statistical enrichment analysis, RDKit scaffold clustering, and inter-chain contact profiling of 176 compounds against \texttt{PDB: 5J89}, we prioritized three complementary PD-L1 dimerizer candidates: high-affinity alkene-bridged \texttt{CID\_138632473} ($-12.45\ \text{kcal/mol}$), zero-Ro5-violation matched-pair lead \texttt{CID\_166629576} ($-11.85\ \text{kcal/mol}$, $\text{LE} = 0.395$), and fragment-like \texttt{CID\_117942149} ($\text{LE} = 0.453$, $\text{Jaccard} = 0.79$). All scripts, docking logs, processed tables, complex PDB files, and figure-generation workflows are openly archived at \url{https://github.com/jesu25-wq/pdl1-docking}.
+
+\begin{thebibliography}{9}
+\bibitem{zak2016}
+Zak, K.~M., Grudnik, P., Guzik, K., Zieba, B.~J., Musielak, B., D\"{o}mling, A., Dubin, G., \& Holak, T.~A. (2016). Structural basis for small molecule targeting of the programmed death ligand 1 (PD-L1). \textit{Oncotarget}, 7(21), 30323--30335.
+
+\bibitem{eberhardt2021}
+Eberhardt, J., Santos-Martins, D., Tillack, A.~F., \& Forli, S. (2021). AutoDock Vina 1.2.0: New docking methods, expanded force field, and Python bindings. \textit{Journal of Chemical Information and Modeling}, 61(8), 3891--3898.
+
+\bibitem{oboyle2011}
+O'Boyle, N.~M., Banck, M., James, C.~A., Morley, C., Vandermeersch, T., \& Hutchison, G.~R. (2011). Open Babel: An open chemical toolbox. \textit{Journal of Cheminformatics}, 3(1), 33.
+
+\bibitem{rdkit}
+Landrum, G., et al. (2026). RDKit: Open-source cheminformatics (\texttt{v2026.09.3}). \url{https://www.rdkit.org}.
+
+\bibitem{bemis1996}
+Bemis, G.~W., \& Murcko, M.~A. (1996). The properties of known drugs. 1. Molecular frameworks. \textit{Journal of Medicinal Chemistry}, 39(15), 2887--2893.
+
+\bibitem{lipinski2001}
+Lipinski, C.~A., Lombardo, F., Dominy, B.~W., \& Feeney, P.~J. (2001). Experimental and computational approaches to estimate solubility and permeability in drug discovery and development settings. \textit{Advanced Drug Delivery Reviews}, 46(1--3), 3--26.
+
+\bibitem{pettersen2021}
+Pettersen, E.~F., Goddard, T.~D., Huang, C.~C., Meng, E.~C., Couch, G.~S., Croll, T.~I., Morris, J.~H., \& Ferrin, T.~E. (2021). UCSF ChimeraX: Structure visualization for researchers, educators, and developers. \textit{Protein Science}, 30(1), 70--82.
+
+\bibitem{adasme2021}
+Adasme, M.~F., Linnemann, K.~L., Bolz, S.~N., Kaiser, F., Salentin, S., Haupt, V.~J., \& Schroeder, M. (2021). PLIP 2021: Expanding the scope of the protein--ligand interaction profiler to DNA and RNA. \textit{Nucleic Acids Research}, 49(W1), W530--W534.
+\end{thebibliography}
+
+\end{document}
