@@ -71,6 +71,8 @@ Clustering yielded **69 unique Bemis–Murcko scaffolds**. Compact biphenyl-meth
 
 ![PD-L1 Dimer Pocket Hotspot Heatmap](figures/fig7_hotspot_heatmap.png)
 
+![3D Pose Overlay of Top Hits vs. Crystal BMS-202](figures/fig8_top_hit_overlay.png)
+
 ---
 
 ## Limitations & Next Steps
